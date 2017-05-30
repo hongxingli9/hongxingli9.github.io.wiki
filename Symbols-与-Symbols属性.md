@@ -1,3 +1,5 @@
+Symbol是ECMAScript 6 新引入的基本类型，对象可以使用Symbol来创建私有成员。
+
 ## 创建Symbol
 ```javascript
 let firstName = Symbol();
