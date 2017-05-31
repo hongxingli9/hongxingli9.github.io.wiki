@@ -67,7 +67,7 @@ ECMAScript 6 has predefined symbols called well-known symbols that represent com
 * Symbol.toStringTag - A string used by Object.prototype.toString() to create an object description.
 * Symbol.unscopables - An object whose properties are the names of object properties that should not be included in a with statement.
 
-### he Symbol.hasInstance Property
+### the Symbol.hasInstance Property
 ECMAScript 6 essentially redefined the instanceof operator as shorthand syntax for this method call. And now that there’s a method call involved, you can actually change how instanceof works.
 ```javascript
 function MyObject() {
