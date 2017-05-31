@@ -21,7 +21,7 @@ console.log(person[firstName]);   //"Nicolas"
 console.log(firstName);   //"Symbol(first name)"
 ```
 
->可以使用typeof操作符检查变量是否包含symbol
+> 可以使用typeof操作符检查变量是否包含symbol
 ```javascript
 let symbol = Symbol("test symbol");
 console.log(typeof symbol);  //"symbol"
@@ -46,6 +46,42 @@ Symbols cannot be coerced into strings or numbers so that they cannot accidental
 let uid = Symbol.for("uid"),
     descript = uid + "";  //error. concatenate the symbol directly with a string, an error will be thrown;
                           //similarly, you cannot coerce a symbol to a number.
+```
+
+## 提取Symbol属性
+The Object.keys() and Object.getOwnPropertyNames() methods can retrieve all property names in an object. The former method returns all enumerable property names, and the latter returns all properties regardless of enumerability. 
+the Object.getOwnPropertySymbols() method was added in ECMAScript 6 to allow you to retrieve property symbols from an object.
+The return value of Object.getOwnPropertySymbols() is an array of own property symbols.
+
+## 公开Well-Known-Symbols的内部操作
+ECMAScript 6 has predefined symbols called well-known symbols that represent common behaviors in JavaScript that were previously considered internal-only operations. 
+* Symbol.hasInstance - A method used by instanceof to determine an object’s inheritance.
+* Symbol.isConcatSpreadable - A Boolean value indicating that Array.prototype.concat() should flatten the collection’s elements if the collection is passed as a parameter to Array.prototype.concat().
+* Symbol.iterator - A method that returns an iterator. (Iterators are covered in Chapter 7.)
+* Symbol.match - A method used by String.prototype.match() to compare strings.
+* Symbol.replace - A method used by String.prototype.replace() to replace substrings.
+* Symbol.search - A method used by String.prototype.search() to locate substrings.
+* Symbol.species - The constructor for making derived objects. (Derived objects are covered in Chapter 8.)
+* Symbol.split - A method used by String.prototype.split() to split up strings.
+* Symbol.toPrimitive - A method that returns a primitive value representation of an object.
+* Symbol.toStringTag - A string used by Object.prototype.toString() to create an object description.
+* Symbol.unscopables - An object whose properties are the names of object properties that should not be included in a with statement.
+
+### he Symbol.hasInstance Property
+ECMAScript 6 essentially redefined the instanceof operator as shorthand syntax for this method call. And now that there’s a method call involved, you can actually change how instanceof works.
+```javascript
+function MyObject() {
+  //....
+}
+
+Object.defineProperty(MyObject, Symbol.hasInstance, {
+  value: function(v){
+    return false;
+  }
+});
+
+let obj = new MyObject();
+console.log(obj instanceof MyObject);  //false
 ```
 
 
