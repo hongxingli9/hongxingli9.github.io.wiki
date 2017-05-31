@@ -27,7 +27,7 @@ let symbol = Symbol("test symbol");
 console.log(typeof symbol);  //"symbol"
 ```
 
-##共享Symbol
+## 共享Symbol
 使用Symbol.for()方法生成可以共享的Symbol,调用该方法首次会先检查是否存在某key的symbol, 有则返回，无则生成该key的symbol.
 ```javascript
 let uid = Symbol.for("uid");
@@ -39,7 +39,7 @@ console.log(object[uid]);  //"12345"
 console.log(uid);  //"symbol
 ```
 
-##Symbol 类型转换
+## Symbol 类型转换
 Symbols cannot be coerced into strings or numbers so that they cannot accidentally be used as properties that would otherwise be excepted to behave as symbols.
 
 ```javascript
