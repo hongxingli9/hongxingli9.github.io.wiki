@@ -140,3 +140,7 @@ let split1 = message1.split(hasLengthOf10),
 console.log(split1);  //["Hello World"]
 console.log(split2);  //["",""]
 ```
+
+### The Symbol.toPrimitive Symbol
+
+
