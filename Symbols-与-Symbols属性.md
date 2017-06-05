@@ -143,4 +143,46 @@ console.log(split2);  //["",""]
 
 ### The Symbol.toPrimitive Symbol
 
+> Default mode is only used for the == operator, the + operator, and when passing a single argument to the Date constructor. Most operations use string or number mode.
+```javascript
+function Temperature(degree) {
+  this.degree = degree;
+}
+Temperature.prototype[Symbol.toPrimitive] = function(hint) {
+  switch (hint) {
+    case "string":
+      return this.degree + "\u00b0"; // degrees symbol
+    case "number":
+      return this.degree;
+    case "default":
+      return this.degree +  "degree";
+  }
+};
 
+let freezing = new Temperature(32);
+
+console.log(freezing + "!");  //"32 degree"
+console.log(freezing / 2);    //16;
+console.log(String(freezing));  //"32째"
+```
+### The Symbol.toStringTag Symbol
+```javascript
+function supportNativeJSON() {
+  return typeof JSON !== "undefined" && Object.prototype.toString.call(JSON) === "[object JSON]";
+}
+```
+A non-native JSON object would return [object Object] while the native version returned [object JSON] instead.
+
+the Symbol.toStringTag symbol represents a property on each object that defines what value should be produced when Object.prototype.toString.call() is called on it.
+```javascript
+function Person(name) {
+    this.name = name;
+}
+
+Person.prototype[Symbol.toStringTag] = "Person";
+
+let me = new Person("Nicholas");
+
+console.log(me.toString());                         // "[object Person]"
+console.log(Object.prototype.toString.call(me));    // "[object Person]"
+```
