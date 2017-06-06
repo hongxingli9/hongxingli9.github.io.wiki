@@ -97,3 +97,66 @@ weak set 和 set的一些差异
 4. weak set没有forEach()方法
 5. weak set 没用size属性
 
+## ES6 中的map
+ES6 中的map包含一组有序的键值对，其中键和值可以是任何类型。键的比较结果由Object.is()决定，所以可以用5和"5"来作键，因为它们不是相同的类型。
+```javascript
+let map = new Map();
+map.set("title", "Understanding ES6");
+map.set("year", 2016);
+
+console.log(map.get("title"));  //"Understanding ES6"
+console.log(map.get("year"));   //2016;
+```
+如果键不存在，get()返回undefined.
+可以用对象用作键。
+### map 方法
+* has(key) - 判断给定的key是否在map中存在
+* delete(key) - 移除map中的key和相应的值
+* clear() - 清空map中的键值对
+map中size属性指明它包含多少键值对。
+### 初始化map
+可以将数据存入数组并传给map构造函数来初始化。数组中的每一项必须也是数组，后者包含的的两项中前者为键，后者为值。因此整个map被带有两个项的数组填充
+```javascript
+let map = new Map([["title","Understanding ES6"], ["year",2016]]);
+console.log(map.has("title"));  //true
+console.log(map.get("title"));  //"Understanding ES6"
+console.log(map.has("year"));   //true
+console.log(map.get("year"));   //16
+console.log(map.size);          //2
+```
+### map中的forEach()方法
+它同样有三个参数的回调函数
+1. map中下一个位置的值
+2. 该值对应的键
+3. map本身
+### weak map
+weak map的所有键必须是对象，否则会抛出错误。
+> 弱引用指的是键的弱引用，而不是值的弱引用。
+#### 使用weak map
+#### 初始化weak map
+键必须是非null的引用类型。
+#### weak map的方法
+只有两种方法和键值对交互，has()和delete().没有clear()方法，因为需要对键进行枚举。
+
+#### 私有对象属性
+One practical use of weak maps is to store data that is private to object instances.
+```javascript
+let Person = (function() {
+
+    let privateData = new WeakMap();
+
+    function Person(name) {
+        privateData.set(this, { name: name });
+    }
+
+    Person.prototype.getName = function() {
+        return privateData.get(this).name;
+    };
+
+    return Person;
+}());
+```
+#### weak map的实践与限制
+如果只想用对象作为键，最好的选择就是weak map，它能优化内存的占用并通过在对象被销毁之后删除额外的信息防止内存泄漏。
+weak map稍微减少来自身内容的可见度，不能使用forEach(),size,clear()集中管理集合中的项。
+如果使用非对象作为键，那map就是唯一选择。
