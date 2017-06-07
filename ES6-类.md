@@ -61,3 +61,41 @@ let PersonClass = class PersonClass2 {
 };
 ```
 类表达式被命名为PersonClass2，该标识符只存在与定义的类内部。在类外部使用typeof PersonClass2为"undefined"是因为不存在任何PersonClass2的绑定。
+
+## 作为一等公民的类
+类可以作为函数的参数
+类表达式的另一个有趣的使用方式是通过立即调用类构造函数来创建单例。
+```javascript
+let person = new class {
+  constructor(name) {
+    this.name = name;
+  }
+  sayName() {
+    console.log(this.name);
+  }
+}("Nicolas");
+```
+
+## 访问器属性
+```javascript
+class CustomHTMLElement {
+  constructor(element) {
+    this.element = element;
+  }
+
+  get html() {
+    return this.element.innerHTML;
+  }
+
+  set html(value) {
+    this.element.innerHTML = value;
+  }
+}
+
+var descriptor = Object.getOwnPropertyDescriptor(CustomHTMLElement.prototype, "html");
+console.log("get" in descriptor);  //true
+console.log("set in descriptor);   //true
+console.log(descriptor.enumerable);  //false
+```
+
+
