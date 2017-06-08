@@ -94,8 +94,142 @@ class CustomHTMLElement {
 
 var descriptor = Object.getOwnPropertyDescriptor(CustomHTMLElement.prototype, "html");
 console.log("get" in descriptor);  //true
-console.log("set in descriptor);   //true
+console.log("set" in descriptor);   //true
 console.log(descriptor.enumerable);  //false
 ```
+## 动态计算的成员命名
+```javascript
+let methodName = "sayName";
 
+class PersonClass {
+  constructor(name) {
+    this.name = name;
+  }
+  [methodName]() {
+    console.log(this.name);
+  }
+}
+let me = new PersonClass("Nicolas");
+me.sayName();
+```
 
+## 静态成员
+```javascript
+class PersonClass {
+
+    // 等效于 PersonType 构造函数
+    constructor(name) {
+        this.name = name;
+    }
+
+    // 等效于 PersonType.prototype.sayName
+    sayName() {
+        console.log(this.name);
+    }
+
+    // 等效于 PersonType.create
+    static create(name) {
+        return new PersonClass(name);
+    }
+}
+
+let person = PersonClass.create("Nicholas");
+```
+可以将static关键字添加到除constructor以外的任何方法或访问器属性。
+> 静态成员变量不能被实例访问，可以用类本身来使用它们。
+
+## 以派生类为继承方式
+
+```javascript
+class Rectangle {
+    constructor(length, width) {
+        this.length = length;
+        this.width = width;
+    }
+
+    getArea() {
+        return this.length * this.width;
+    }
+}
+
+class Square extends Rectangle {
+    constructor(length) {
+
+        // 等效于 Rectangle.call(this, length, length)
+        super(length, length);
+    }
+}
+
+var square = new Square(3);
+
+console.log(square.getArea());              // 9
+console.log(square instanceof Square);      // true
+console.log(square instanceof Rectangle);   // true
+```
+类如果继承了其他类，那么它就是派生类。如果在派生类定义了constructor则必须使用super()，否则会发生错误。
+如果选择不使用constructor，那么会自动调用super()和传入构造函数的参数以创建类的实例。
+
+> 只能在派生类中使用super(),否则(没有使用extends的类或函数)会抛出一个错误。
+> 必须在构造函数起始位置调用super(),因为它会初始化this,任何在super()之前访问this的行为都会造成错误。
+> 在类构造函数中，唯一能避免调用super()的办法是返回一个对象。
+
+### 隐藏类方法
+派生类中的方法总是会屏蔽基类中同名的方法。
+
+### 静态成员继承
+
+```javascript
+class Rectangle {
+    constructor(length, width) {
+        this.length = length;
+        this.width = width;
+    }
+
+    getArea() {
+        return this.length * this.width;
+    }
+
+    static create(length, width) {
+        return new Rectangle(length, width);
+    }
+}
+
+class Square extends Rectangle {
+    constructor(length) {
+
+        // 等效于 Rectangle.call(this, length, length)
+        super(length, length);
+    }
+}
+
+var rect = Square.create(3, 4);
+
+console.log(rect instanceof Rectangle);     // true
+console.log(rect.getArea());                // 12
+console.log(rect instanceof Square);        // false
+```
+Square.create()调用等同于Rectangle.create()。
+
+### 继承表达式的派生类
+
+ES6派生类可以继承一个表达式，只要该表达式的计算结果是包含[[constructor]]的函数和一个原型，那么久可以使用extends来继承。
+```javascript
+function Rectangle(length, width) {
+    this.length = length;
+    this.width = width;
+}
+
+Rectangle.prototype.getArea = function() {
+    return this.length * this.width;
+};
+
+class Square extends Rectangle {
+    constructor(length) {
+        super(length, length);
+    }
+}
+
+var x = new Square(3);
+console.log(x.getArea());               // 9
+console.log(x instanceof Rectangle);    // true
+```
