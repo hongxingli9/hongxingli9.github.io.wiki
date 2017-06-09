@@ -212,7 +212,7 @@ Square.create()调用等同于Rectangle.create()。
 
 ### 继承表达式的派生类
 
-ES6派生类可以继承一个表达式，只要该表达式的计算结果是包含[[constructor]]的函数和一个原型，那么久可以使用extends来继承。
+ES6派生类可以继承一个表达式，只要该表达式的计算结果是包含[[constructor]]的函数和一个原型，那么就可以使用extends来继承。
 ```javascript
 function Rectangle(length, width) {
     this.length = length;
@@ -233,3 +233,53 @@ var x = new Square(3);
 console.log(x.getArea());               // 9
 console.log(x instanceof Rectangle);    // true
 ```
+
+### 内置对象的继承
+自 JavaScript 数组存在的那天起，开发者就想通过使用继承的方式来定义特殊的数组类型。在 ECMAScript 5 和更早的版本中，这是不可能做到的。使用传统的继承方式无法获得想要的功能。
+```javascript
+// 内置数组的行为
+var colors = [];
+colors[0] = "red";
+console.log(colors.length);         // 1
+
+colors.length = 0;
+console.log(colors[0]);             // undefined
+
+// 尝试使用 ES5 的继承方式
+
+function MyArray() {
+    Array.apply(this, arguments);
+}
+
+MyArray.prototype = Object.create(Array.prototype, {
+    constructor: {
+        value: MyArray,
+        writable: true,
+        configurable: true,
+        enumerable: true
+    }
+});
+
+var colors = new MyArray();
+colors[0] = "red";
+console.log(colors.length);         // 0
+
+colors.length = 0;
+console.log(colors[0]);             // "red"
+```
+ES6 类的目标之一就是允许继承内置对象。为了实现这一需求，类的继承模型和ES5及更早版本的传统继承模型相比有些细微的不同。
+* 在ES5传统继承中，this首先由派生的类型创建，之后才会调用基类的构造函数，这意味着this一开始就是MyArray的实例，Array的属性负责装饰它
+* 在ES6的继承中，this首先由基类创建并在之后由派生的构造函数进行修改。于是this一开始就具有内置对象的全部功能并在之后能接收其他功能扩展。
+```javascript
+class MyArray extends Array {
+    // empty
+}
+
+var colors = new MyArray();
+colors[0] = "red";
+console.log(colors.length);         // 1
+
+colors.length = 0;
+console.log(colors[0]);             // undefined
+```
+
