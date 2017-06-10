@@ -283,3 +283,21 @@ colors.length = 0;
 console.log(colors[0]);             // undefined
 ```
 
+### Symbol.species属性
+关于继承内置对象的一个有趣现象是，任何返回内置对象实例的方法会自动返回派生类的实例。
+```javascript
+class MyArray extends Array {
+    // empty
+}
+
+let items = new MyArray(1, 2, 3, 4),
+    subitems = items.slice(1, 3);  //slice()方法会返回MyArray的实例
+                                   //发生这样的改变归咎于Symbol.species属性在幕后操作
+                                   //Symbol.species被用来定义一个返回函数的静态访问器属性
+                                   //该属性返回的是构造函数并可随时在实例方法中创建该类的实例
+console.log(items instanceof MyArray);      // true
+console.log(subitems instanceof MyArray);   // true
+```
+
+
+
