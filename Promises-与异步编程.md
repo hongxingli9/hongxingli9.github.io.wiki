@@ -74,3 +74,163 @@ promise.then(function(content) {
 });
 
 ```
+Calling resolve() triggers an asynchronous operation. Functions passed to then() and catch() are executed asynchronously, because these are also added to the job queue. Here’s an example:
+```javascript
+let promise = new Promise(function(resolve, reject) {
+    console.log("Promise");
+    resolve();
+});
+
+promise.then(function() {
+    console.log("Resolved.");
+});
+
+console.log("Hi!");
+
+//Promise
+//Hi!
+//Resolved
+```
+虽然调用then()在console.log("Hi!")之前，实际上它并不会立即执行(和执行函数不同)。这是因为fulfillment和rejection处理总是会在执行函数运行完毕后被添加到任务列表的末尾。
+
+### 创建已定promise
+#### 使用Promise.resolve()
+Promise.resolve()接收单个参数并返回一个fulfilled状态的promise。
+```javascript
+let promise = Promise.resolve(42);
+promise.then(function(value) {
+  console.log(value);  //42
+});
+```
+如果rejection处理被添加到这个promise,那么它永远也不会被调用。
+Promise.reject()方法来创建rejected的promise。
+```javascript
+let promise = Promise.reject(42);
+promise.catch(function(value) {
+  console.log(value);  //42
+});
+```
+> If you pass a promise to either the Promise.resolve() or Promise.reject() method, the promise is returned without modification.
+#### 非promise的thenable对象
+Both Promise.resolve() and Promise.reject() also accept non-promise then- ables as arguments. When passed a non-promise thenable, these methods create a new promise that is called after the then() function.
+```javascript
+let thenable = {
+    then: function(resolve, reject) {
+        resolve(42);
+    }
+};
+
+let p1 = Promise.resolve(thenable);
+p1.then(function(value) {
+    console.log(value);     // 42
+});
+```
+In this example, Promise.resolve() calls thenable.then() so a promise state can be determined. The promise state for thenable is fulfilled because resolve(42) is called inside the then() method. A new promise called p1 is created in the fulfilled state with the value passed from thenable (that is, 42), and the fulfillment handler for p1 receives 42 as the value.
+#### 执行错误
+如果在执行函数里面抛出错误，promise的rejection处理会被调用
+```javascript
+let promise = new Promise(function(resolve, reject) {
+  throw new Error("Explosion!");
+});
+promise.catch(function(err) {
+  console.error(err.message);  //"Explosion!"
+});
+```
+在每个执行函数里面都有个隐式的try-catch捕获错误并传给rejection处理。
+
+## promise的全局rejection处理
+
+### Node.js中的rejection处理
+Node.js emits two events on the process object that are related to promise rejection handling:
+* unhandledRejection Emitted when a promise is rejected and no rejec- tion handler is called within one turn of the event loop
+* rejectionHandled Emitted when a promise is rejected and a rejection handler is called after one turn of the event loop
+The unhandledRejection event handler is passed the rejection reason (frequently an error object) and the promise that was rejected as arguments.
+```javascript
+et rejected;
+
+process.on("unhandledRejection", function(reason, promise) {
+    console.log(reason.message);            // "Explosion!"
+    console.log(rejected === promise);      // true
+});
+
+rejected = Promise.reject(new Error("Explosion!"));
+```
+The rejectionHandled event handler has only one argument, which is the promise that was rejected. For example:
+```javascript
+let rejected;
+
+process.on("rejectionHandled", function(promise) {
+    console.log(rejected === promise);              // true
+});
+
+rejected = Promise.reject(new Error("Explosion!"));
+
+// 等待 rejection 处理的添加
+setTimeout(function() {
+    rejected.catch(function(value) {
+        console.log(value.message);     // "Explosion!"
+    });
+}, 1000);
+```
+### 浏览器中的rejection处理
+
+浏览器中同样设置了两个事件以便来查找未处理的rejection。这些事件由window对象处罚并等效于Node.js的实现。
+* unhandledrejection
+* rejectionhandled
+Node.js的实现中，事件处理函数的参数是分别(reason,promise)传入的，而浏览器的事件处理函数参数接收包含下列属性的的event对象：
+* type: 事件的名称
+* promise: 处于rejection状态的promise
+* reason: promise的rejection值
+浏览器实现的差异是两种事件rejection值(reason)都可以使用。
+```javascript
+let rejected;
+window.onunhandledrejection = function(event) {
+  console.log(event.type);  //"unhandledrejection"
+  console.log(event.reason.message);  //"Explosion!"
+  console.log(event.promise === rejected)  //true
+};
+window.onrejectionhandled = function(event) {
+  //...
+};
+rejected = Promise.reject(new Error("Explosion!"));
+```
+## promise链
+每一次调用then()或catch()都会返回另一个promise。它只会在之前的promise转化为fulfilled或rejected状态的那一刻才会被处理。
+```javascript
+let p1 = new Promise(function(resolve, reject) {
+  resolve(42);
+});
+p1.then(function(value) {
+  console.log(value);
+}).then(function() {
+  console.log("Finished");
+});
+
+//42
+//"Finished"
+```
+### 捕捉错误
+promise链允许你捕获上一个promise的fufillment或rejection处理中的错误。
+```javascript
+let p1 = new Promise(funciton(resolve, reject) {
+  resolve(42);
+});
+p1.then(function(value) {
+  throw new Error("Boom!");
+}).catch(function(error) {
+  console.log(error.message);  //"Boom!"
+});
+```
+上一个promise如果在rejection处理中抛出错误，同样能被接收：
+```javascript
+let p1 = new Promise(funciton(resolve, reject) {
+  throw new Error("Explosion!");
+});
+p1.catch(function(error) {
+  console.log(error.message);  //"Explosion!"
+  throw new Error("Boom!");
+}).catch(function(error) {
+  console.log(error.message);  //"Boom!"
+});
+```
+> 为了确保能正确处理可能发生的错误，你总是需要在promise链的末尾添加rejection处理。
