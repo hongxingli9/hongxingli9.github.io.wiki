@@ -51,3 +51,26 @@ promise.then(function(contents) {
     });
 });
 ```
+### 创建未定的promise
+promise由Promise的构造函数创建，该函数接收一个参数:包含初始化promise代码的执行函数。执行函数接收两个参数：resolve()和reject()。resolve()在执行函数成功运行后发出信号表示该promise已经可用。而reject()函数代表该执行函数运行失败。
+```javascript
+let fs = require("fs");
+function readFile(filename) {
+  return new Promise(function(resolve, reject) {
+    fs.readFile(filename, {encoding: "utf8"}, function(err, contents) {
+      if (err) {
+        reject(err);
+        return;
+      }
+      resolve(contents);
+    });
+  });
+}
+let promise = readFile("example.txt");
+promise.then(function(content) {
+  console.log(content);
+}, function(err) {
+  console.error(err.message);
+});
+
+```
