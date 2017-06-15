@@ -234,3 +234,196 @@ p1.catch(function(error) {
 });
 ```
 > 为了确保能正确处理可能发生的错误，你总是需要在promise链的末尾添加rejection处理。
+
+### promise链中的返回值
+promise链的另一个重要特征是链中的promise能够向下一个promise传递数据。
+```javascript
+let p1 = new Promise(function(resolve, reject) {
+  resolve(42);
+});
+p1.then(function(value) {
+  console.log(value);  //42
+  return value + 1;
+}).then(function(value) {
+  console.log(value);  //43
+});
+```
+### promise链中的promise返回
+```javascript
+let p1 = new Promise(function(resolve, reject) {
+    resolve(42);
+});
+
+let p2 = new Promise(function(resolve, reject) {
+    resolve(43);
+});
+
+p1.then(function(value) {
+    // 首个 fulfillment 处理
+    console.log(value);     // 42
+    return p2;
+}).then(function(value) {
+    // 第二个 fulfillment 处理
+    console.log(value);     // 43
+});
+```
+## 响应多个promise
+如果要观察多个promise的进度来决定下一步的操作，ES6提供了两个方法负责此事:Promise.all()和Promise.race()
+### Promise.all()方法
+Promise.all()方法接收单个包含promise的可迭代对象参数(如数组)，并在该对象所有promise全部处理完毕之后返回一个已处理的promise。
+```javascript
+let p1 = new Promise(function(resolve, reject) {
+    resolve(42);
+});
+
+let p2 = new Promise(function(resolve, reject) {
+    resolve(43);
+});
+
+let p3 = new Promise(function(resolve, reject) {
+    resolve(44);
+});
+
+let p4 = Promise.all([p1, p2, p3]);
+
+p4.then(function(value) {
+    console.log(Array.isArray(value));  // true
+    console.log(value[0]);              // 42
+    console.log(value[1]);              // 43
+    console.log(value[2]);              // 44
+});
+```
+如果其中一个promise转变为rejection状态，那么会立即返回一个rejected状态的promise而不用等其他promise完成执行。
+```javascript
+let p1 = new Promise(function(resolve, reject) {
+    resolve(42);
+});
+
+let p2 = new Promise(function(resolve, reject) {
+    reject(43);
+});
+
+let p3 = new Promise(function(resolve, reject) {
+    resolve(44);
+});
+
+let p4 = Promise.all([p1, p2, p3]);
+
+p4.catch(function(value) {
+    console.log(Array.isArray(value))   // false
+    console.log(value);                 // 43
+});
+```
+### Promise.race()方法
+在单个promise执行完毕的那一刻返回一个promise,只要有promise转化为fulfilled状态，那么Promise.race()就会返回它。
+```javascript
+let p1 = Promise.resolve(42);
+
+let p2 = new Promise(function(resolve, reject) {
+    resolve(43);
+});
+
+let p3 = new Promise(function(resolve, reject) {
+    resolve(44);
+});
+
+let p4 = Promise.race([p1, p2, p3]);
+
+p4.then(function(value) {
+    console.log(value);     // 42
+});
+```
+## promise继承
+```javascript
+class MyPromise extends Promise {
+
+    // 使用默认的构造函数
+
+    success(resolve, reject) {
+        return this.then(resolve, reject);
+    }
+
+    failure(reject) {
+        return this.catch(reject);
+    }
+
+}
+
+let promise = new MyPromise(function(resolve, reject) {
+    resolve(42);
+});
+
+promise.success(function(value) {
+    console.log(value);             // 42
+}).failure(function(value) {
+    console.log(value);
+});
+
+```
+MyPromise.resolve()和MyPromise.reject()会返回MyPromise的实例而无视传给他们的参数，因为这些方法使用了Symbol.species属性来决定返回promise的类型。
+```javascript
+let p1 = new Promise(function(resolve, reject) {
+    resolve(42);
+});
+
+let p2 = MyPromise.resolve(p1);
+p2.success(function(value) {
+    console.log(value);         // 42
+});
+
+console.log(p2 instanceof MyPromise);   // true
+```
+### 异步运行器
+```javascript
+let fs = require("fs");
+
+function run(taskDef) {
+
+    // 创建迭代器
+    let task = taskDef();
+
+    // 开始任务
+    let result = task.next();
+
+    // 使用函数递归进行迭代
+    (function step() {
+
+        // 如果还有工作要做
+        if (!result.done) {
+
+            // 使用 resolve() 来简化 promise 的处理
+            let promise = Promise.resolve(result.value);
+            promise.then(function(value) {
+                result = task.next(value);
+                step();
+            }).catch(function(error) {
+                result = task.throw(error);
+                step();
+            });
+        }
+    }());
+}
+
+// 定义任务运行器需要的函数
+
+function readFile(filename) {
+    return new Promise(function(resolve, reject) {
+        fs.readFile(filename, function(err, contents) {
+            if (err) {
+                reject(err);
+            } else {
+                resolve(contents);
+            }
+        });
+    });
+}
+
+// 运行一个任务
+
+run(function*() {
+    let contents = yield readFile("config.json");
+    doSomethingWith(contents);
+    console.log("Done");
+});
+
+```
